@@ -2,7 +2,12 @@
 #include "../include/imageIO.hpp"
 #include <stdexcept>
 #include <cstring>
+#include <memory>
 
+// Only compile the decoders for the formats this tool accepts (.png/.jpg/.jpeg)
+#define STBI_ONLY_PNG
+#define STBI_ONLY_JPEG
+#define STBI_MAX_DIMENSIONS 16384
 #define STB_IMAGE_IMPLEMENTATION
 #include "../include/stb_image.h"
 
@@ -30,6 +35,9 @@ Image load(const std::filesystem::path& path)
         );
     }
 
+    // Ensure stb memory is freed on every path (including exceptions)
+    std::unique_ptr<unsigned char, void(*)(void*)> raw_guard(raw, stbi_image_free);
+
     // Construct Image 
     Image img(width, height, channels);
 
@@ -39,9 +47,6 @@ Image load(const std::filesystem::path& path)
                        static_cast<std::size_t>(channels);
 
     std::memcpy(img.data.data(), raw, size);
-
-    // Free stb memory
-    stbi_image_free(raw);
 
     return img;  
 }
